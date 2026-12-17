@@ -1,0 +1,25 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+pubspec.lock
+coverage/
+*.iml
+.idea/
+.vscode/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# Generated platform folders are created with `flutter create` (see README)
+# and intentionally not tracked to keep the diff focused on app code.
+/android/
+/ios/
+/web/
+/linux/
+/macos/
+/windows/
+
+.DS_Store
+*.apk
