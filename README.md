@@ -59,6 +59,25 @@ lib/
     presentation/  list/detail/form pages, controllers (Riverpod), widgets
 ```
 
+
+```mermaid
+flowchart LR
+  UI[Pages and widgets] --> C[Riverpod controllers]
+  C --> UC[Use cases]
+  UC --> R[(ContactRepository interface)]
+  R --> RI[ContactRepositoryImpl]
+  RI -->|reads, writes| L[(SQLite: contacts, pending_ops, meta)]
+  RI -->|enqueue + nudge| S[SyncEngine]
+  S -->|drain queue| API[DummyJSON via Dio]
+  RI -->|page / search fetch| API
+  API -->|upsert, never clobbers local edits| L
+  L -->|change stream| UI
+```
+
+Sync loop: user action -> `MutationPlanner` -> one DB transaction (row + queue
+entry) -> UI updates instantly from the DB -> `SyncEngine` sends when online ->
+success marks `synced`, failure backs off, then parks as `failed`.
+
 Rules that keep the layers honest:
 
 * Widgets never touch Dio or sqflite; they call use cases through providers.
