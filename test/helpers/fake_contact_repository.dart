@@ -42,6 +42,7 @@ class FakeContactRepository implements ContactRepository {
   int refreshCalls = 0;
   int nextPageCalls = 0;
   final List<int> requestedLimits = <int>[];
+  final List<ContactSort> requestedSorts = <ContactSort>[];
   final List<ContactDraft> created = <ContactDraft>[];
   final List<String> deleted = <String>[];
 
@@ -56,8 +57,10 @@ class FakeContactRepository implements ContactRepository {
   Stream<ContactsSnapshot> watchContacts({
     String query = '',
     required int limit,
+    ContactSort sort = ContactSort.defaultOrder,
   }) {
     requestedLimits.add(limit);
+    requestedSorts.add(sort);
     final needle = query.toLowerCase();
     return watchQuery<ContactsSnapshot>(
       changes: _changes.stream,

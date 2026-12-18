@@ -7,8 +7,12 @@ class WatchContacts {
   const WatchContacts(this._repository);
   final ContactRepository _repository;
 
-  Stream<ContactsSnapshot> call({String query = '', required int limit}) =>
-      _repository.watchContacts(query: query, limit: limit);
+  Stream<ContactsSnapshot> call({
+    String query = '',
+    required int limit,
+    ContactSort sort = ContactSort.defaultOrder,
+  }) =>
+      _repository.watchContacts(query: query, limit: limit, sort: sort);
 }
 
 class WatchContact {

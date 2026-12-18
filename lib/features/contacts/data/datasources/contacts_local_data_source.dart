@@ -15,6 +15,7 @@ abstract interface class ContactsLocalDataSource {
   Future<ContactsSnapshot> queryContacts({
     required String query,
     required int limit,
+    ContactSort sort = ContactSort.defaultOrder,
   });
 
   /// The row including tombstones, or null.

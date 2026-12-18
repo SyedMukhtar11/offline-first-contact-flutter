@@ -167,4 +167,23 @@ void main() {
     expect(read().contacts, hasLength(4));
     expect(repo.nextPageCalls, 0);
   });
+
+  test('changing the sort re-queries locally and resets the window', () async {
+    repo = FakeContactRepository(
+      contacts: [
+        serverContact(1, name: 'Zed'),
+        serverContact(2, name: 'Amy'),
+      ],
+    );
+    await boot();
+    expect(read().contacts.first.name, 'Zed');
+
+    controller().setSort(ContactSort.name);
+    await pumpEventQueue();
+
+    expect(read().sort, ContactSort.name);
+    expect(repo.requestedSorts.last, ContactSort.name);
+    expect(repo.searchCalls, isEmpty);
+    expect(repo.refreshCalls, 1);
+  });
 }

@@ -202,10 +202,12 @@ numbers here** (I could not measure it without a Flutter SDK).
 ## Completed, skipped, known issues
 
 Completed: all must-haves in sections 2-3 of the brief, plus bonus: persisted
-light/dark theme, GitHub Actions CI (analyze + tests + coverage), skeleton
+sort options, light/dark theme, GitHub Actions CI (analyze + tests + coverage), skeleton
 loading state.
 
-Skipped: sort options / keyset pagination, golden tests, undo for delete,
+Also added: sort options (default / name / city), done in SQL on the local table so they work offline.
+
+Skipped: keyset pagination, golden tests, undo for delete,
 conflict resolution UI.
 
 Known issues / limitations:

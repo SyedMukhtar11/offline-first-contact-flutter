@@ -2,6 +2,17 @@ import 'package:equatable/equatable.dart';
 
 import 'contact.dart';
 
+/// Order of the contact list. `defaultOrder` keeps locally created contacts
+/// first (newest first), then server contacts by id.
+enum ContactSort {
+  defaultOrder('Default'),
+  name('Name (A-Z)'),
+  city('City (A-Z)');
+
+  const ContactSort(this.label);
+  final String label;
+}
+
 /// A window onto the local table plus the total number of matching rows, so
 /// the UI knows whether more local rows exist beyond the window.
 class ContactsSnapshot extends Equatable {

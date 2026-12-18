@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import '../../../../core/error/app_failure.dart';
 import '../../domain/entities/contact.dart';
+import '../../domain/entities/contact_results.dart';
 
 /// Everything the list screen needs to decide what to draw.
 class ContactsListState extends Equatable {
@@ -10,6 +11,7 @@ class ContactsListState extends Equatable {
     this.contacts = const <Contact>[],
     this.totalLocal = 0,
     this.query = '',
+    this.sort = ContactSort.defaultOrder,
     this.hasLoadedLocal = false,
     this.isRefreshing = false,
     this.isLoadingMore = false,
@@ -26,6 +28,7 @@ class ContactsListState extends Equatable {
   /// Local rows matching [query], beyond or within the window.
   final int totalLocal;
   final String query;
+  final ContactSort sort;
 
   /// The local database has answered at least once.
   final bool hasLoadedLocal;
@@ -56,6 +59,7 @@ class ContactsListState extends Equatable {
     List<Contact>? contacts,
     int? totalLocal,
     String? query,
+    ContactSort? sort,
     bool? hasLoadedLocal,
     bool? isRefreshing,
     bool? isLoadingMore,
@@ -71,6 +75,7 @@ class ContactsListState extends Equatable {
       contacts: contacts ?? this.contacts,
       totalLocal: totalLocal ?? this.totalLocal,
       query: query ?? this.query,
+      sort: sort ?? this.sort,
       hasLoadedLocal: hasLoadedLocal ?? this.hasLoadedLocal,
       isRefreshing: isRefreshing ?? this.isRefreshing,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
@@ -88,6 +93,7 @@ class ContactsListState extends Equatable {
         contacts,
         totalLocal,
         query,
+        sort,
         hasLoadedLocal,
         isRefreshing,
         isLoadingMore,

@@ -14,6 +14,7 @@ abstract interface class ContactRepository {
   Stream<ContactsSnapshot> watchContacts({
     String query = '',
     required int limit,
+    ContactSort sort = ContactSort.defaultOrder,
   });
 
   /// Emits null when the contact does not exist (or was deleted).

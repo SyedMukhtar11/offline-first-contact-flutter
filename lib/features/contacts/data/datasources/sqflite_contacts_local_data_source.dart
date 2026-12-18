@@ -97,6 +97,7 @@ class SqfliteContactsLocalDataSource implements ContactsLocalDataSource {
   Future<ContactsSnapshot> queryContacts({
     required String query,
     required int limit,
+    ContactSort sort = ContactSort.defaultOrder,
   }) async {
     final needle = query.trim().toLowerCase();
     final where = StringBuffer('deleted = 0');
@@ -109,7 +110,7 @@ class SqfliteContactsLocalDataSource implements ContactsLocalDataSource {
       'contacts',
       where: where.toString(),
       whereArgs: args,
-      orderBy: 'sort_key ASC, id ASC',
+      orderBy: _orderBy(sort),
       limit: limit,
     );
     final countRows = await _db.rawQuery(
@@ -120,6 +121,19 @@ class SqfliteContactsLocalDataSource implements ContactsLocalDataSource {
       items: rows.map((row) => _storedFromRow(row).contact).toList(),
       total: Sqflite.firstIntValue(countRows) ?? 0,
     );
+  }
+
+  static String _orderBy(ContactSort sort) {
+    switch (sort) {
+      case ContactSort.defaultOrder:
+        return 'sort_key ASC, id ASC';
+      case ContactSort.name:
+        return 'name COLLATE NOCASE ASC, id ASC';
+      case ContactSort.city:
+        // Contacts without a city go last.
+        return "(city IS NULL OR city = '') ASC, city COLLATE NOCASE ASC, "
+            'name COLLATE NOCASE ASC, id ASC';
+    }
   }
 
   @override

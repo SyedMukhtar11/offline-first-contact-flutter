@@ -60,10 +60,11 @@ class ContactRepositoryImpl implements ContactRepository {
   Stream<ContactsSnapshot> watchContacts({
     String query = '',
     required int limit,
+    ContactSort sort = ContactSort.defaultOrder,
   }) {
     return watchQuery<ContactsSnapshot>(
       changes: _local.changes,
-      read: () => _local.queryContacts(query: query, limit: limit),
+      read: () => _local.queryContacts(query: query, limit: limit, sort: sort),
     );
   }
 

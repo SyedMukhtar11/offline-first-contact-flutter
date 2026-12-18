@@ -31,6 +31,7 @@ class InMemoryContactsLocalDataSource implements ContactsLocalDataSource {
   Future<ContactsSnapshot> queryContacts({
     required String query,
     required int limit,
+    ContactSort sort = ContactSort.defaultOrder,
   }) async {
     final needle = query.trim().toLowerCase();
     final matches = rows.values.where((stored) {
@@ -40,8 +41,22 @@ class InMemoryContactsLocalDataSource implements ContactsLocalDataSource {
       return '${contact.name} ${contact.email}'.toLowerCase().contains(needle);
     }).toList()
       ..sort((a, b) {
-        final byKey = a.contact.sortKey.compareTo(b.contact.sortKey);
-        return byKey != 0 ? byKey : a.contact.id.compareTo(b.contact.id);
+        int byKey() => a.contact.sortKey.compareTo(b.contact.sortKey);
+        int byName() => a.contact.name
+            .toLowerCase()
+            .compareTo(b.contact.name.toLowerCase());
+        final cityA = a.contact.city ?? '';
+        final cityB = b.contact.city ?? '';
+        final result = switch (sort) {
+          ContactSort.defaultOrder => byKey(),
+          ContactSort.name => byName(),
+          ContactSort.city => cityA.isEmpty != cityB.isEmpty
+              ? (cityA.isEmpty ? 1 : -1)
+              : (cityA.toLowerCase().compareTo(cityB.toLowerCase()) != 0
+                  ? cityA.toLowerCase().compareTo(cityB.toLowerCase())
+                  : byName()),
+        };
+        return result != 0 ? result : a.contact.id.compareTo(b.contact.id);
       });
     return ContactsSnapshot(
       items: matches.take(limit).map((stored) => stored.contact).toList(),

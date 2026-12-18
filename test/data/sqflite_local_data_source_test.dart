@@ -6,6 +6,7 @@ import 'package:contacts_manager/features/contacts/data/local/local_write.dart';
 import 'package:contacts_manager/features/contacts/data/local/pending_operation.dart';
 import 'package:contacts_manager/features/contacts/data/local/stored_contact.dart';
 import 'package:contacts_manager/features/contacts/domain/entities/contact.dart';
+import 'package:contacts_manager/features/contacts/domain/entities/contact_results.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -198,5 +199,29 @@ void main() {
     await pumpEventQueue();
     await sub.cancel();
     expect(events, hasLength(1));
+  }, skip: skip);
+
+  test('sorts by name and by city (blank cities last), case-insensitively',
+      () async {
+    Contact withCity(int id, String name, String? city) =>
+        serverContact(id, name: name).copyWith(city: city);
+    await store.apply(
+      LocalWrite(
+        upserts: [
+          stored(withCity(1, 'bob', 'Zurich')),
+          stored(withCity(2, 'Amy', null)),
+          stored(withCity(3, 'Cy', 'amsterdam')),
+        ],
+      ),
+    );
+    Future<List<String>> order(ContactSort sort) async =>
+        (await store.queryContacts(query: '', limit: 10, sort: sort))
+            .items
+            .map((c) => c.name)
+            .toList();
+
+    expect(await order(ContactSort.defaultOrder), ['bob', 'Amy', 'Cy']);
+    expect(await order(ContactSort.name), ['Amy', 'bob', 'Cy']);
+    expect(await order(ContactSort.city), ['Cy', 'bob', 'Amy']);
   }, skip: skip);
 }

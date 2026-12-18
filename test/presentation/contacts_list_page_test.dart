@@ -150,6 +150,25 @@ void main() {
     expect(find.text('Ada Lovelace'), findsNothing);
   });
 
+  testWidgets('sort menu reorders the list without any request',
+      (tester) async {
+    final repo = FakeContactRepository(
+      contacts: [
+        serverContact(1, name: 'Zed'),
+        serverContact(2, name: 'Amy'),
+      ],
+    );
+    await pumpPage(tester, repo);
+
+    await tester.tap(find.byKey(const Key('sortMenu')));
+    await settle(tester);
+    await tester.tap(find.text('Name (A-Z)'));
+    await settle(tester);
+
+    expect(repo.requestedSorts, contains(ContactSort.name));
+    expect(repo.searchCalls, isEmpty);
+  });
+
   testWidgets('pending rows show a sync indicator', (tester) async {
     final repo = FakeContactRepository(
       contacts: [serverContact(1, status: SyncStatus.pending)],

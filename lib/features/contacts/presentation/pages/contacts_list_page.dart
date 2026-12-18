@@ -8,6 +8,7 @@ import '../../../../core/error/app_failure.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/theme_controller.dart';
 import '../../domain/entities/contact.dart';
+import '../../domain/entities/contact_results.dart';
 import '../controllers/contacts_list_controller.dart';
 import '../controllers/contacts_list_state.dart';
 import '../providers/contact_providers.dart';
@@ -118,6 +119,21 @@ class _ContactsListPageState extends ConsumerState<ContactsListPage> {
       appBar: AppBar(
         title: const Text('Contacts'),
         actions: [
+          PopupMenuButton<ContactSort>(
+            key: const Key('sortMenu'),
+            tooltip: 'Sort',
+            icon: const Icon(Icons.sort),
+            initialValue: state.sort,
+            onSelected: _controller.setSort,
+            itemBuilder: (context) => [
+              for (final option in ContactSort.values)
+                CheckedPopupMenuItem<ContactSort>(
+                  value: option,
+                  checked: option == state.sort,
+                  child: Text(option.label),
+                ),
+            ],
+          ),
           IconButton(
             tooltip: 'Toggle theme',
             icon: Icon(

@@ -68,7 +68,7 @@ class ContactsListController extends Notifier<ContactsListState> {
     unawaited(_subscription?.cancel());
     _subscription = ref
         .read(watchContactsProvider)
-        .call(query: state.query, limit: state.limit)
+        .call(query: state.query, limit: state.limit, sort: state.sort)
         .listen(_onSnapshot);
   }
 
@@ -80,6 +80,14 @@ class ContactsListController extends Notifier<ContactsListState> {
       hasLoadedLocal: true,
     );
     if (!_firstSnapshot.isCompleted) _firstSnapshot.complete();
+  }
+
+  /// Changes the list order. Sorting happens in SQL on the local table, so it
+  /// works offline and never needs a request.
+  void setSort(ContactSort sort) {
+    if (_disposed || sort == state.sort) return;
+    state = state.copyWith(sort: sort, limit: _config.pageSize);
+    _subscribe();
   }
 
   // ----------------------------------------------------------------- search
