@@ -129,23 +129,24 @@ class DioContactsRemoteDataSource implements ContactsRemoteDataSource {
     }
   }
 
-  AppFailure _mapDioException(DioException error) {
-    switch (error.type) {
-      case DioExceptionType.connectionTimeout:
-      case DioExceptionType.sendTimeout:
-      case DioExceptionType.receiveTimeout:
-        return const TimeoutFailure();
-      case DioExceptionType.badResponse:
-        return ServerFailure(error.response?.statusCode);
-      case DioExceptionType.cancel:
-        return const CancelledFailure();
-      case DioExceptionType.connectionError:
-        return const OfflineFailure();
-      case DioExceptionType.badCertificate:
-      case DioExceptionType.unknown:
-        return error.error is SocketException
-            ? const OfflineFailure()
-            : UnknownFailure(error.message ?? 'Unexpected network error.');
-    }
+ AppFailure _mapDioException(DioException error) {
+  switch (error.type) {
+    case DioExceptionType.connectionTimeout:
+    case DioExceptionType.sendTimeout:
+    case DioExceptionType.receiveTimeout:
+    case DioExceptionType.transformTimeout:
+      return const TimeoutFailure();
+    case DioExceptionType.badResponse:
+      return ServerFailure(error.response?.statusCode);
+    case DioExceptionType.cancel:
+      return const CancelledFailure();
+    case DioExceptionType.connectionError:
+      return const OfflineFailure();
+    case DioExceptionType.badCertificate:
+    case DioExceptionType.unknown:
+      return error.error is SocketException
+          ? const OfflineFailure()
+          : UnknownFailure(error.message ?? 'Unexpected network error.');
   }
+}
 }
