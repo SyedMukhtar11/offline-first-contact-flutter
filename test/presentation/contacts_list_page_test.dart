@@ -92,10 +92,10 @@ void main() {
     expect(find.text("You're offline"), findsOneWidget);
     expect(find.byKey(const Key('offlineBanner')), findsOneWidget);
 
-    repo
-      ..refreshError = null
-      ..setContacts([serverContact(1, name: 'Ada Lovelace')]);
+    repo.refreshError = null;
     await tester.tap(find.text('Try again'));
+    await settle(tester);
+    repo.setContacts([serverContact(1, name: 'Ada Lovelace')]);
     await settle(tester);
 
     expect(repo.refreshCalls, 2);

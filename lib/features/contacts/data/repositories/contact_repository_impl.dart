@@ -101,9 +101,10 @@ class ContactRepositoryImpl implements ContactRepository {
     final page = await _remote.fetchUsers(limit: _config.pageSize, skip: 0);
     await _importPage(page);
 
-    final meta = await _local.readListMeta();
-    final nextSkip = math.max(meta.nextSkip, page.users.length);
-    await _local.writeListMeta(ListMeta(nextSkip: nextSkip, total: page.total));
+    final nextSkip = await _advanceCursor(
+      reached: page.users.length,
+      total: page.total,
+    );
     return PageResult(
       fetched: page.users.length,
       hasMore: nextSkip < page.total,
@@ -126,12 +127,26 @@ class ContactRepositoryImpl implements ContactRepository {
     );
     await _importPage(page);
 
-    final nextSkip = meta.nextSkip + page.users.length;
-    await _local.writeListMeta(ListMeta(nextSkip: nextSkip, total: page.total));
+    final nextSkip = await _advanceCursor(
+      reached: meta.nextSkip + page.users.length,
+      total: page.total,
+    );
     return PageResult(
       fetched: page.users.length,
       hasMore: page.users.isNotEmpty && nextSkip < page.total,
     );
+  }
+
+  /// Moves the persisted cursor forward, never backwards, atomically. A
+  /// refresh and a next-page fetch can overlap; whichever finishes last must
+  /// not rewind the other's progress.
+  Future<int> _advanceCursor({required int reached, required int total}) {
+    return _local.runExclusive(() async {
+      final current = await _local.readListMeta();
+      final nextSkip = math.max(current.nextSkip, reached);
+      await _local.writeListMeta(ListMeta(nextSkip: nextSkip, total: total));
+      return nextSkip;
+    });
   }
 
   @override

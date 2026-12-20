@@ -35,6 +35,10 @@ class ContactsListController extends Notifier<ContactsListState> {
   int _searchSkip = 0;
   bool _disposed = false;
 
+  /// A window growth is waiting for its query result; ignore further scroll
+  /// events until it arrives so a fling cannot over-grow the window.
+  bool _growing = false;
+
   AppConfig get _config => ref.read(appConfigProvider);
 
   @override
@@ -69,7 +73,18 @@ class ContactsListController extends Notifier<ContactsListState> {
     _subscription = ref
         .read(watchContactsProvider)
         .call(query: state.query, limit: state.limit, sort: state.sort)
-        .listen(_onSnapshot);
+        .listen(_onSnapshot, onError: _onSnapshotError);
+  }
+
+  /// The local query itself failed: stop showing a spinner and surface it.
+  void _onSnapshotError(Object error, StackTrace stackTrace) {
+    if (_disposed) return;
+    _growing = false;
+    if (!_firstSnapshot.isCompleted) _firstSnapshot.complete();
+    state = state.copyWith(
+      hasLoadedLocal: true,
+      error: UnknownFailure('$error'),
+    );
   }
 
   void _onSnapshot(ContactsSnapshot snapshot) {
@@ -79,6 +94,7 @@ class ContactsListController extends Notifier<ContactsListState> {
       totalLocal: snapshot.total,
       hasLoadedLocal: true,
     );
+    _growing = false;
     if (!_firstSnapshot.isCompleted) _firstSnapshot.complete();
   }
 
@@ -149,6 +165,9 @@ class ContactsListController extends Notifier<ContactsListState> {
     } on AppFailure catch (error) {
       if (_disposed || generation != _generation) return null;
       failure = error;
+    } catch (error) {
+      if (_disposed || generation != _generation) return null;
+      failure = UnknownFailure('$error');
     }
     state = state.copyWith(isSearching: false);
     return failure;
@@ -170,6 +189,8 @@ class ContactsListController extends Notifier<ContactsListState> {
       hasMore = result.hasMore;
     } on AppFailure catch (error) {
       failure = error;
+    } catch (error) {
+      failure = UnknownFailure('$error');
     }
     if (_disposed) return failure;
     state = state.copyWith(
@@ -191,7 +212,7 @@ class ContactsListController extends Notifier<ContactsListState> {
     }
     // Step 1: more rows already cached locally - just reveal them.
     if (state.contacts.length < state.totalLocal) {
-      _growWindow();
+      if (!_growing) _growWindow();
       return;
     }
     // Step 2: local rows exhausted - ask the server for the next page.
@@ -218,6 +239,9 @@ class ContactsListController extends Notifier<ContactsListState> {
     } on AppFailure catch (error) {
       if (_disposed || generation != _generation) return;
       state = state.copyWith(loadMoreError: error);
+    } catch (error) {
+      if (_disposed || generation != _generation) return;
+      state = state.copyWith(loadMoreError: UnknownFailure('$error'));
     } finally {
       if (!_disposed && generation == _generation) {
         state = state.copyWith(isLoadingMore: false);
@@ -226,6 +250,7 @@ class ContactsListController extends Notifier<ContactsListState> {
   }
 
   void _growWindow() {
+    _growing = true;
     state = state.copyWith(limit: state.limit + _config.pageSize);
     _subscribe();
   }

@@ -252,15 +252,30 @@ class SyncEngine {
 
     // 2. Talk to the server WITHOUT holding the lock, so the UI can keep
     //    writing. Edits made meanwhile create new ops (see MutationPlanner).
+    final int? remoteId;
     try {
-      final remoteId = await _send(claim.operation, claim.contact);
-      await _complete(claim.operation, remoteId);
-      return _Outcome.done;
+      remoteId = await _send(claim.operation, claim.contact);
     } on AppFailure catch (failure) {
       return _fail(claim.operation, failure);
     } catch (error) {
       return _fail(claim.operation, UnknownFailure('$error'));
     }
+
+    // The server already accepted the change. A local bookkeeping error here
+    // must NOT be treated as a failed request (that would resend it); it is
+    // logged and the op is recovered by `resetInFlight` on the next launch.
+    try {
+      await _complete(claim.operation, remoteId);
+    } catch (error, stackTrace) {
+      developer.log(
+        'Could not record a successful sync',
+        name: 'SyncEngine',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return _Outcome.deferred;
+    }
+    return _Outcome.done;
   }
 
   /// Performs the HTTP call; returns the server id of the contact.
@@ -399,6 +414,7 @@ class SyncEngine {
     if (waiting.isEmpty) return;
     final earliest = waiting.reduce((a, b) => a.isBefore(b) ? a : b);
     final delay = earliest.difference(_clock());
+    if (_disposed) return;
     _retryTimer = Timer(
       delay.isNegative ? Duration.zero : delay,
       requestFlush,
